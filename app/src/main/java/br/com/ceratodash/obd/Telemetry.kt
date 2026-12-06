@@ -25,7 +25,13 @@ data class Telemetry(
     val o2b1s2: Float? = null,
     val catTemp: Float? = null,
     val litersPerHour: Float? = null,
-    val kmPerLiter: Float? = null
+    val kmPerLiter: Float? = null,
+    /** Consumo instantâneo em L/100 km (só com o carro andando) e a fonte da estimativa (MAF ou MAP). */
+    val litersPer100km: Float? = null,
+    val consSource: String? = null,
+    /** Emissão de CO2 estimada a partir do combustível (g/km andando, g/h sempre). O OBD não mede CO nem NOx. */
+    val co2GPerKm: Float? = null,
+    val co2GPerHour: Float? = null
 )
 
 enum class ConnState(val label: String) {
@@ -45,7 +51,8 @@ data class ObdStatus(
 data class DiagResult(val mil: Boolean?, val milCount: Int?, val codes: List<String>)
 
 /** Parâmetros para estimar consumo a partir do fluxo de ar (MAF). São valores aproximados. */
-enum class Fuel(val label: String, val afr: Float, val density: Float) {
-    GASOLINA("Gasolina", 13.5f, 750f),
-    ETANOL("Etanol", 9.0f, 790f)
+enum class Fuel(val label: String, val afr: Float, val density: Float, val co2PerLiterG: Float) {
+    // CO2 no escapamento por litro, aproximado: gasolina brasileira (com etanol misturado) cerca de 2,1 kg/L, etanol cerca de 1,5 kg/L.
+    GASOLINA("Gasolina", 13.5f, 750f, 2100f),
+    ETANOL("Etanol", 9.0f, 790f, 1500f)
 }

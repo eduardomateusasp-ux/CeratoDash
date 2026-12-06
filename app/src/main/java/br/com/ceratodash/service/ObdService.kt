@@ -96,7 +96,8 @@ class ObdService : Service() {
     /** Amostra a telemetria a cada 500 ms para o histórico dos gráficos e para as viagens. */
     private fun startRecording() {
         val db = TripDb.get(this)
-        LiveCoach.applySettings(Prefs.coachStyle(this), Prefs.speedMax(this))
+        LiveCoach.applySettings(Prefs.coachStyle(this), Prefs.speedMax(this), Prefs.badL100(this))
+        LiveEco.load(this)
         val rec = TripRecorder(
             db,
             onChange = { trip ->
@@ -104,13 +105,16 @@ class ObdService : Service() {
                 if (trip == null) TripLive.version.value += 1
             },
             onStart = { LiveCoach.coach.reset() },
-            coach = { LiveCoach.snapshot.value.let { it.score to it.events } }
+            coach = { LiveCoach.snapshot.value.let { it.score to it.events } },
+            price = { Prefs.fuelPrice(applicationContext).toDouble() }
         )
         recorder = rec
         ioScope.launch {
             // Viagem que ficou aberta porque o app foi encerrado de repente.
             db.closeOpen()
             var last = ConnState.DESCONECTADO
+            var lastPublish = 0L
+            var lastSave = System.currentTimeMillis()
             while (isActive) {
                 delay(500)
                 val now = System.currentTimeMillis()
@@ -124,6 +128,16 @@ class ObdService : Service() {
                     // Falha no banco não pode derrubar a leitura do carro.
                 }
                 LiveHistory.history.add(now, t)
+                // Aprendizado da rotação econômica (a faixa verde do conta-giros). Guarda a cada minuto.
+                LiveEco.learner.onSample(now, t)
+                if (now - lastPublish >= 10_000L) {
+                    lastPublish = now
+                    LiveEco.publish()
+                }
+                if (now - lastSave >= 60_000L) {
+                    lastSave = now
+                    LiveEco.save(applicationContext)
+                }
                 // O treinador de condução usa a mesma amostra; a interface recebe o resumo.
                 val fired = LiveCoach.coach.onSample(now, t)
                 LiveCoach.snapshot.value = LiveCoach.coach.snapshot(now)
@@ -146,6 +160,7 @@ class ObdService : Service() {
         }
         // Também vale para o reinício feito pelo sistema (intent nulo).
         ObdManager.fuel = Prefs.fuel(this)
+        ObdManager.consCal = Prefs.consCal(this)
         val addr = Prefs.adapter(this)
         if (addr == null) {
             ObdManager.status.value =
@@ -158,6 +173,10 @@ class ObdService : Service() {
 
     override fun onDestroy() {
         ioScope.cancel()
+        try {
+            LiveEco.save(applicationContext)
+        } catch (e: Exception) {
+        }
         Speaker.shutdown()
         overlay.hide()
         try {

@@ -6,8 +6,16 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.text.InputType
+import android.widget.EditText
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import br.com.ceratodash.data.AlertLimits
+import br.com.ceratodash.data.ConsUnit
+import br.com.ceratodash.data.Eco
+import br.com.ceratodash.data.EcoLearner
+import br.com.ceratodash.data.LiveEco
 import br.com.ceratodash.data.AppState
 import br.com.ceratodash.data.DrivingStyle
 import br.com.ceratodash.data.Prefs
@@ -106,6 +114,71 @@ class SettingsScreen(
             }.also { it.stateStyle(activity, f == cur) }
         }
         fuel.addView(row(*buttons.toTypedArray()))
+
+        val unit = Prefs.consUnit(activity)
+        val cons = card("Consumo e economia")
+        cons.addView(activity.label("Se o carro não informa o fluxo de ar (MAF), o app estima o consumo pela pressão do coletor. É uma estimativa: ajuste a porcentagem comparando com o abastecimento real.", Theme.LABEL, Theme.MUTED))
+        cons.addView(
+            row(
+                *ConsUnit.values().map { u ->
+                    activity.bigButton(u.label) {
+                        Prefs.setConsUnit(activity, u)
+                        onPrefsChanged()
+                        refresh()
+                    }.also { it.stateStyle(activity, u == unit) }
+                }.toTypedArray()
+            )
+        )
+        cons.addView(stepper("Ajuste do consumo", "${Math.round(Prefs.consCal(activity) * 100)}%", { changeCal(-1) }, { changeCal(1) }))
+        cons.addView(activity.label("Como acertar: abasteça até completar o tanque, rode, abasteça de novo e compare os litros com o consumo da viagem em Viagens. Se o app mostrou menos que o real, aumente a porcentagem.", Theme.LABEL, Theme.MUTED))
+        val price = Prefs.fuelPrice(activity)
+        cons.addView(
+            activity.label(
+                "Preço do litro: " + (if (price > 0f) Eco.fmtMoney(price.toDouble()) else "não informado") + ". Serve para mostrar o custo de cada viagem.",
+                Theme.TEXT_SIZE, Theme.TEXT
+            ),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(8) }
+        )
+        cons.addView(row(activity.bigButton("Digitar preço do litro") { showPriceDialog() }))
+        val manual = Prefs.ecoManual(activity)
+        cons.addView(activity.label("Faixa verde do conta-giros", Theme.TEXT_SIZE, Theme.TEXT, true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(8) })
+        cons.addView(
+            row(
+                activity.bigButton("Automática (aprende com o seu carro)") {
+                    Prefs.setEcoManual(activity, false)
+                    onPrefsChanged()
+                    refresh()
+                }.also { it.stateStyle(activity, !manual) },
+                activity.bigButton("Manual") {
+                    Prefs.setEcoManual(activity, true)
+                    onPrefsChanged()
+                    refresh()
+                }.also { it.stateStyle(activity, manual) }
+            )
+        )
+        if (manual) {
+            val r = Prefs.ecoRpm(activity)
+            cons.addView(stepper("Rotação econômica", "$r rpm", { changeEcoRpm(-100) }, { changeEcoRpm(100) }))
+            cons.addView(activity.label("Faixa verde de ${r - 500} a ${r + 500} rpm.", Theme.LABEL, Theme.MUTED))
+        } else {
+            val b = LiveEco.band.value
+            cons.addView(
+                activity.label(
+                    if (b != null) "Aprendida: ${b.from} a ${b.to} rpm (melhor ponto: ${b.bestRpm}), com ${b.km.toInt()} km medidos."
+                    else "Aprendendo: ${LiveEco.km.value.toInt()} de ${EcoLearner.MIN_TOTAL_KM.toInt()} km medidos em trechos estáveis acima de 30 km/h. Ainda sem faixa verde.",
+                    Theme.LABEL, Theme.MUTED
+                )
+            )
+            cons.addView(row(activity.bigButton("Zerar o aprendizado") {
+                LiveEco.reset(activity)
+                onPrefsChanged()
+                refresh()
+            }))
+        }
+        cons.addView(activity.label("Não existe rotação econômica publicada para o Cerato 1.6 automático de 4 marchas. A faixa vem da sua própria condução, ou do valor manual.", Theme.LABEL, Theme.MUTED))
+        cons.addView(stepper("Consumo bom até", Eco.fmtLimit(unit, Prefs.goodL100(activity)), { changeLimit(true, -1) }, { changeLimit(true, 1) }))
+        cons.addView(stepper("Consumo de atenção até", Eco.fmtLimit(unit, Prefs.badL100(activity)), { changeLimit(false, -1) }, { changeLimit(false, 1) }))
+        cons.addView(activity.label("Verde dentro do bom, amarelo até a atenção, vermelho acima. Pontos de partida seus, não da Kia.", Theme.LABEL, Theme.MUTED))
 
         val lim = Prefs.limits(activity)
         val alerts = card("Alertas")
@@ -212,6 +285,69 @@ class SettingsScreen(
 
     private fun reconnect() {
         if (Prefs.adapter(activity) != null) ObdService.start(activity)
+    }
+
+    /** Pede o preço do litro (R$) e guarda. O custo das viagens usa o preço do momento em que a viagem é gravada. */
+    private fun showPriceDialog() {
+        val input = EditText(activity).apply {
+            hint = "5,89"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setSingleLine()
+            setTextColor(Theme.TEXT)
+            setHintTextColor(Theme.MUTED)
+            textSize = Theme.TEXT_SIZE
+        }
+        val box = LinearLayout(activity).apply {
+            setPadding(activity.dp(24), activity.dp(8), activity.dp(24), 0)
+            addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        AlertDialog.Builder(activity)
+            .setTitle("Preço do litro")
+            .setMessage("Quanto você pagou por litro no último abastecimento, em reais. Use vírgula ou ponto.")
+            .setView(box)
+            .setPositiveButton("Salvar") { _, _ ->
+                val v = input.text.toString().replace(',', '.').toFloatOrNull()
+                if (v == null || v < 0f || v > 30f) {
+                    Toast.makeText(activity, "Preço inválido. Exemplo: 5,89", Toast.LENGTH_LONG).show()
+                } else {
+                    Prefs.setFuelPrice(activity, v)
+                    onPrefsChanged()
+                    refresh()
+                }
+            }
+            .setNeutralButton("Apagar") { _, _ ->
+                Prefs.setFuelPrice(activity, 0f)
+                onPrefsChanged()
+                refresh()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun changeCal(delta: Int) {
+        val v = ((Prefs.consCal(activity) * 100).let { Math.round(it) } + delta).coerceIn(70, 130)
+        Prefs.setConsCal(activity, v / 100f)
+        onPrefsChanged()
+        refresh()
+    }
+
+    private fun changeEcoRpm(delta: Int) {
+        Prefs.setEcoRpm(activity, (Prefs.ecoRpm(activity) + delta).coerceIn(1200, 3500))
+        onPrefsChanged()
+        refresh()
+    }
+
+    /** Muda um limite do consumo. Os limites ficam guardados em L/100 km; o passo segue a unidade mostrada (0,5 km/L ou 0,5 L/100 km). */
+    private fun changeLimit(good: Boolean, dir: Int) {
+        val unit = Prefs.consUnit(activity)
+        val g = Prefs.goodL100(activity)
+        val b = Prefs.badL100(activity)
+        val cur = if (good) g else b
+        val next = if (unit == ConsUnit.KML) 100f / (100f / cur + dir * 0.5f).coerceIn(3f, 30f)
+        else (cur + dir * 0.5f).coerceIn(3f, 30f)
+        if (good) Prefs.setConsGood(activity, minOf(next, b - 0.5f)) else Prefs.setConsBad(activity, maxOf(next, g + 0.5f))
+        onPrefsChanged()
+        refresh()
     }
 
     private fun changeSpeed(delta: Int) {

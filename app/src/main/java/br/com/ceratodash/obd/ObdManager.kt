@@ -56,6 +56,10 @@ object ObdManager {
     @Volatile
     var fuel: Fuel = Fuel.GASOLINA
 
+    /** Ajuste do consumo (1,0 = sem ajuste), definido pelo dono em Ajustes. */
+    @Volatile
+    var consCal: Float = 1f
+
     val isRunning: Boolean get() = job?.isActive == true
 
     // Comandos pedidos pela interface (diagnóstico). Quem fala com o adaptador é só o laço de
@@ -307,7 +311,7 @@ object ObdManager {
                 t = t.copy(voltage = elm.voltage())
             }
             cycle++
-            publish(s, Consumption.apply(t, fuel))
+            publish(s, Consumption.apply(t, fuel, consCal))
             lastCycleMs = System.currentTimeMillis() - cycleStart
             // Cede a vez: mantém o laço cancelável mesmo se o adaptador responder instantaneamente.
             delay(1)

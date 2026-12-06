@@ -15,7 +15,9 @@ data class AlertLimits(
     val rpmMax: Int = 6500,
     val waterDanger: Int = 108,
     val voltLow: Float = 11.5f,
-    val voltHigh: Float = 15.2f
+    val voltHigh: Float = 15.2f,
+    /** Nível de combustível (%) abaixo do qual avisa. Só vale se o carro informar o nível. */
+    val fuelLow: Float = 10f
 ) {
     val waterWarn: Int get() = waterDanger - 8
 }
@@ -35,6 +37,10 @@ object Alerts {
         }
         val rpm = t.rpm
         if (rpm != null && rpm > lim.rpmMax) out.add(Alert(Level.PERIGO, "Rotação acima do limite: ${rpm.toInt()} rpm", "rpm", "Perigo. Rotação acima do limite"))
+        val fuel = t.fuelLevel
+        if (fuel != null && fuel < lim.fuelLow) {
+            out.add(Alert(Level.ATENCAO, "Combustível baixo: ${fuel.toInt()}%", "combustivel", "Atenção. Combustível baixo"))
+        }
         out.sortByDescending { it.level.ordinal }
         return out
     }

@@ -15,7 +15,11 @@ data class Trip(
     val fuelDistKm: Double = 0.0,
     /** Nota de condução (0 a 100) e quantidade de eventos da viagem. Nula se a viagem é anterior à nota. */
     val score: Int? = null,
-    val events: Int = 0
+    val events: Int = 0,
+    /** CO2 emitido (g) estimado a partir do combustível medido, na mesma parte da viagem do fuelL. */
+    val co2G: Double = 0.0,
+    /** Preço do litro (R$/L) no momento da viagem. 0 = o dono não informou. */
+    val fuelPrice: Double = 0.0
 ) {
     val durationMs: Long get() = endMs - startMs
 
@@ -26,6 +30,22 @@ data class Trip(
     /** Consumo médio. Nulo sem fluxo de ar (MAF) ou com menos de 0,5 km medidos. */
     val kmPerLiter: Float?
         get() = if (fuelL > 0.0 && fuelDistKm >= 0.5) (fuelDistKm / fuelL).toFloat() else null
+
+    /** Consumo médio da viagem em L/100 km. Nulo sem consumo estimado ou com menos de 0,5 km medidos. */
+    val litersPer100km: Float?
+        get() = if (fuelL > 0.0 && fuelDistKm >= 0.5) (fuelL / fuelDistKm * 100.0).toFloat() else null
+
+    /** Custo do combustível da viagem (R$), estimado: litros estimados x preço do litro. Nulo se o preço não foi informado. */
+    val cost: Double?
+        get() = if (fuelPrice > 0.0 && fuelL > 0.0) fuelL * fuelPrice else null
+
+    /** Custo por km (R$/km), na parte da viagem com consumo medido. */
+    val costPerKm: Double?
+        get() = if (fuelPrice > 0.0 && fuelL > 0.0 && fuelDistKm >= 0.5) fuelL * fuelPrice / fuelDistKm else null
+
+    /** Emissão média de CO2 da viagem (g/km), estimada. */
+    val co2GPerKm: Float?
+        get() = if (co2G > 0.0 && fuelDistKm >= 0.5) (co2G / fuelDistKm).toFloat() else null
 }
 
 interface TripStore {
@@ -45,6 +65,8 @@ class TripRecorder(
     private val onStart: () -> Unit = {},
     /** Nota e eventos de condução da viagem em andamento. */
     private val coach: () -> Pair<Int, Int>? = { null },
+    /** Preço do litro (R$/L) no momento de gravar a viagem. */
+    private val price: () -> Double = { 0.0 },
     /** Último parâmetro de propósito: permite escrever TripRecorder(store) { trip -> ... }. */
     private val onChange: (Trip?) -> Unit = {}
 ) {
@@ -88,7 +110,9 @@ class TripRecorder(
                 distanceKm = c.distanceKm + km,
                 maxSpeed = maxOf(c.maxSpeed, speed),
                 fuelL = if (lph != null) c.fuelL + lph * dt / 3_600_000.0 else c.fuelL,
-                fuelDistKm = if (lph != null) c.fuelDistKm + km else c.fuelDistKm
+                fuelDistKm = if (lph != null) c.fuelDistKm + km else c.fuelDistKm,
+                co2G = if (lph != null) c.co2G + (t.co2GPerHour ?: 0f) * dt / 3_600_000.0 else c.co2G,
+                fuelPrice = price()
             )
             if (now - lastSave >= SAVE_EVERY_MS) save(false, now)
             onChange(current)
@@ -124,6 +148,7 @@ class TripRecorder(
 
     private fun save(ended: Boolean, now: Long) {
         coach()?.let { (score, events) -> current = current?.copy(score = score, events = events) }
+        current = current?.copy(fuelPrice = price())
         current?.let { store.update(it, ended) }
         lastSave = now
     }

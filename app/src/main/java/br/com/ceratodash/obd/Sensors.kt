@@ -30,7 +30,8 @@ object Sensors {
         Sensor("o2b1s2", "Oxigênio depois do catalisador", "V", 2) { it.o2b1s2 },
         Sensor("catTemp", "Temperatura do catalisador", "°C", 0) { it.catTemp },
         Sensor("lph", "Consumo", "L/h", 1) { it.litersPerHour },
-        Sensor("kml", "Consumo", "km/L", 1) { it.kmPerLiter }
+        Sensor("l100", "Consumo", "L/100 km", 1) { it.litersPer100km },
+        Sensor("co2", "Emissão de CO₂ (estimada)", "g/km", 0) { it.co2GPerKm }
     )
 
     fun byKey(key: String): Sensor? = all.firstOrNull { it.key == key }

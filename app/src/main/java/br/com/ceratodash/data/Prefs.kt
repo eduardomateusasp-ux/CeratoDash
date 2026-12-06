@@ -22,6 +22,31 @@ object Prefs {
         Transport.values().getOrElse(sp(c).getInt("transport", 0)) { Transport.AUTO }
     fun setTransport(c: Context, t: Transport) = sp(c).edit().putInt("transport", t.ordinal).apply()
 
+    /** Unidade do consumo, ajuste (calibração) do consumo, rotação econômica, limites do consumo e layout do painel. */
+    fun consUnit(c: Context): ConsUnit = ConsUnit.values().getOrElse(sp(c).getInt("consUnit", 0)) { ConsUnit.KML }
+    fun setConsUnit(c: Context, u: ConsUnit) = sp(c).edit().putInt("consUnit", u.ordinal).apply()
+    fun consCal(c: Context): Float = sp(c).getFloat("consCal", 1f)
+    fun setConsCal(c: Context, v: Float) = sp(c).edit().putFloat("consCal", v).apply()
+    /** Limites do consumo e unidade (a faixa do conta-giros vem de LiveEco.settings). */
+    fun goodL100(c: Context): Float = sp(c).getFloat("consGood", 8f)
+    fun badL100(c: Context): Float = sp(c).getFloat("consBad", 12f)
+    /** Faixa econômica: automática (aprendida) por padrão, ou manual (rotação de referência e meia largura). */
+    fun ecoManual(c: Context): Boolean = sp(c).getBoolean("ecoManual", false)
+    fun setEcoManual(c: Context, v: Boolean) = sp(c).edit().putBoolean("ecoManual", v).apply()
+    fun ecoRpm(c: Context): Int = sp(c).getInt("ecoRpm", 2000)
+    fun setEcoRpm(c: Context, v: Int) = sp(c).edit().putInt("ecoRpm", v).apply()
+    /** Dados do aprendizado da faixa econômica (texto), guardados só no aparelho. */
+    fun ecoLearnData(c: Context): String? = sp(c).getString("ecoLearn", null)
+    fun setEcoLearnData(c: Context, v: String?) = sp(c).edit().putString("ecoLearn", v).apply()
+    fun setConsGood(c: Context, v: Float) = sp(c).edit().putFloat("consGood", v).apply()
+    fun setConsBad(c: Context, v: Float) = sp(c).edit().putFloat("consBad", v).apply()
+    fun layout(c: Context): DashLayout = DashLayout.values().getOrElse(sp(c).getInt("layout", 0)) { DashLayout.CLASSICO }
+    fun setLayout(c: Context, l: DashLayout) = sp(c).edit().putInt("layout", l.ordinal).apply()
+
+    /** Preço do litro (R$/L) informado pelo dono, para o custo das viagens. 0 = não informado. */
+    fun fuelPrice(c: Context): Float = sp(c).getFloat("fuelPrice", 0f)
+    fun setFuelPrice(c: Context, v: Float) = sp(c).edit().putFloat("fuelPrice", v).apply()
+
     fun fuel(c: Context): Fuel = Fuel.values().getOrElse(sp(c).getInt("fuel", 0)) { Fuel.GASOLINA }
     fun setFuel(c: Context, f: Fuel) = sp(c).edit().putInt("fuel", f.ordinal).apply()
 

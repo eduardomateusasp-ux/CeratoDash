@@ -31,6 +31,7 @@ import br.com.ceratodash.data.AlertLimits
 import br.com.ceratodash.data.AppState
 import br.com.ceratodash.data.Alerts
 import br.com.ceratodash.data.LiveCoach
+import br.com.ceratodash.data.LiveEco
 import br.com.ceratodash.data.Prefs
 import br.com.ceratodash.data.TripLive
 import br.com.ceratodash.obd.ConnState
@@ -45,12 +46,13 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val PAINEL = 0
-        const val TELEMETRIA = 1
-        const val CONDUCAO = 2
-        const val DIAGNOSTICO = 3
-        const val VIAGENS = 4
-        const val MAPAS = 5
-        const val AJUSTES = 6
+        const val LAYOUTS = 1
+        const val TELEMETRIA = 2
+        const val CONDUCAO = 3
+        const val DIAGNOSTICO = 4
+        const val VIAGENS = 5
+        const val MAPAS = 6
+        const val AJUSTES = 7
         const val FADE_MS = 150L
     }
 
@@ -58,6 +60,7 @@ class MainActivity : AppCompatActivity() {
 
     private val nav = listOf(
         NavItem("Painel", R.drawable.ic_nav_painel),
+        NavItem("Layouts", R.drawable.ic_nav_layouts),
         NavItem("Telemetria", R.drawable.ic_nav_telemetria),
         NavItem("Condução", R.drawable.ic_nav_conducao),
         NavItem("Diagnóstico", R.drawable.ic_nav_diagnostico),
@@ -68,6 +71,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var dash: DashboardView
     private lateinit var telemetry: TelemetryScreen
+    private lateinit var layoutsScreen: LayoutsScreen
     private lateinit var coachScreen: CoachScreen
     private lateinit var trips: TripsScreen
     private lateinit var settings: SettingsScreen
@@ -125,9 +129,13 @@ class MainActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         ObdManager.fuel = Prefs.fuel(this)
         limits = Prefs.limits(this)
-        LiveCoach.applySettings(Prefs.coachStyle(this), Prefs.speedMax(this))
+        LiveCoach.applySettings(Prefs.coachStyle(this), Prefs.speedMax(this), Prefs.badL100(this))
+        ObdManager.consCal = Prefs.consCal(this)
+        LiveEco.load(this)
         setContentView(buildUi())
         dash.limits = limits
+        dash.eco = LiveEco.settings(this)
+        dash.layout = Prefs.layout(this)
         dash.facingLeft = Prefs.carFacingLeft(this)
         show(PAINEL, animate = false)
 
@@ -142,7 +150,15 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 launch { ObdManager.status.collect { status.render(it) } }
-                launch { TripLive.current.collect { trips.setLive(it) } }
+                launch {
+                    TripLive.current.collect {
+                        trips.setLive(it)
+                        dash.trip = it
+                        telemetry.setTrip(it)
+                    }
+                }
+                // A faixa verde do conta-giros muda quando o aprendizado avança.
+                launch { LiveEco.km.collect { dash.eco = LiveEco.settings(this@MainActivity) } }
                 launch { TripLive.version.collect { trips.reload() } }
                 launch {
                     LiveCoach.snapshot.collect {
@@ -230,7 +246,9 @@ class MainActivity : AppCompatActivity() {
             { DeviceDialog.show(this) },
             { testGps() }
         )
+        layoutsScreen = LayoutsScreen(this) { applyLayout(it) }
         screens.add(dash)
+        screens.add(layoutsScreen)
         screens.add(telemetry)
         screens.add(coachScreen)
         screens.add(DiagnosticScreen(this))
@@ -249,7 +267,10 @@ class MainActivity : AppCompatActivity() {
 
     /** Reaplica estilo de condução, limite de velocidade, posição dos pontos e foto. */
     private fun applyPrefs() {
-        LiveCoach.applySettings(Prefs.coachStyle(this), Prefs.speedMax(this))
+        LiveCoach.applySettings(Prefs.coachStyle(this), Prefs.speedMax(this), Prefs.badL100(this))
+        ObdManager.consCal = Prefs.consCal(this)
+        dash.eco = LiveEco.settings(this)
+        dash.layout = Prefs.layout(this)
         dash.facingLeft = Prefs.carFacingLeft(this)
         dash.reloadPhoto()
         coachScreen.rebuild()
@@ -334,6 +355,13 @@ class MainActivity : AppCompatActivity() {
         settings.refresh()
     }
 
+    /** Aplica o layout escolhido e volta ao painel para você ver. */
+    private fun applyLayout(l: br.com.ceratodash.data.DashLayout) {
+        dash.layout = l
+        show(PAINEL)
+        toast("Layout ${l.label}.")
+    }
+
     private fun launchPhotoPicker() {
         try {
             pickPhoto.launch("image/*")
@@ -370,6 +398,7 @@ class MainActivity : AppCompatActivity() {
             icon?.setTint(color)
             item.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null)
         }
+        if (index == LAYOUTS) layoutsScreen.refresh()
         if (index == TELEMETRIA) telemetry.refresh()
         if (index == CONDUCAO) coachScreen.render(LiveCoach.snapshot.value)
         if (index == VIAGENS) trips.reload()

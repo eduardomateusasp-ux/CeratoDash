@@ -43,7 +43,8 @@ object Hotspots {
             "Oxigênio depois do catalisador" to fmt(t.o2b1s2, 2, "V"),
             "Temperatura do catalisador" to fmt(t.catTemp, 0, "°C"),
             "Correção de combustível curta" to fmt(t.stft, 1, "%"),
-            "Correção de combustível longa" to fmt(t.ltft, 1, "%")
+            "Correção de combustível longa" to fmt(t.ltft, 1, "%"),
+            "CO₂ estimado (pelo consumo)" to fmt(t.co2GPerKm, 0, "g/km")
         )
     }
 }

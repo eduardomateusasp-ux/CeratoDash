@@ -87,8 +87,18 @@ class TripsScreen(private val activity: AppCompatActivity) : LinearLayout(activi
         c.addView(top)
         c.addView(activity.label("Duração: ${duration(t.durationMs)}    Distância: ${String.format("%.1f", t.distanceKm)} km", 18f))
         val avg = t.avgSpeed?.let { String.format("%.0f km/h", it) } ?: "--"
-        val kml = t.kmPerLiter?.let { String.format("%.1f km/L", it) } ?: "--"
+        val unit = br.com.ceratodash.data.Prefs.consUnit(activity)
+        val kml = (t.litersPer100km?.let { br.com.ceratodash.data.Eco.fmtCons(unit, it) + " " + unit.short } ?: "--") +
+            "    CO₂: " + (t.co2GPerKm?.let { br.com.ceratodash.data.Eco.fmtCo2(it) + " g/km" } ?: "--")
         c.addView(activity.label("Média: $avg    Máxima: ${String.format("%.0f", t.maxSpeed)} km/h    Consumo: $kml", 18f))
+        val custo = t.cost
+        c.addView(
+            activity.label(
+                if (custo != null) "Custo: " + br.com.ceratodash.data.Eco.fmtMoney(custo) + (t.costPerKm?.let { " (" + br.com.ceratodash.data.Eco.fmtMoney(it) + "/km)" } ?: "")
+                else "Custo: informe o preço do litro em Ajustes",
+                18f, if (custo != null) Theme.TEXT else Theme.MUTED
+            )
+        )
         t.score?.let { sc ->
             c.addView(
                 activity.label("Condução: nota $sc    ${t.events} " + (if (t.events == 1) "evento" else "eventos"), 18f, if (sc >= 80) Theme.OK else if (sc >= 60) Theme.WARN else Theme.DANGER)

@@ -97,7 +97,7 @@ Compare três valores com o painel do carro:
 | Rotação em marcha lenta | | | |
 | Velocidade (andando devagar, na parte C) | | | |
 
-Se houver **fluxo de ar (MAF)**, o consumo (km/L) aparece; sem ele fica "--".
+Se houver **fluxo de ar (MAF)**, o consumo aparece pelo MAF. Sem ele, o app **estima pela pressão do coletor** (precisa de pressão do coletor, temperatura de admissão e rotação); sem esses sensores fica "--". Anote qual fonte apareceu (MAF ou estimado).
 
 ---
 
@@ -148,6 +148,20 @@ Anote os códigos ANTES de limpar qualquer coisa.
 ---
 
 ## Parte C: rodando, com um passageiro anotando (cerca de 30 min)
+
+### C0. Consumo, custo e economia (comparar com a realidade)
+| Passo | Esperado | Resultado | Anotações |
+|---|---|---|---|
+| Ajustes, Consumo e economia: unidade km/L (padrão) | | | |
+| Digitar o preço do litro do último abastecimento | O custo aparece em Viagens | | |
+| Encher o tanque até completar, zerar o hodômetro parcial do carro, rodar uns 100 km e encher de novo | Anotar os litros reais e os km | ___ L / ___ km | |
+| Consumo real (km / litros) | | ___ km/L | |
+| Consumo médio da viagem no app (soma das viagens) | Perto do real | ___ km/L | |
+| Ajustar a porcentagem do consumo para igualar (real / app) | | ___ % | |
+| A barra de consumo instantâneo (verde, amarela, vermelha) responde ao pisar no acelerador | | | |
+| A faixa verde do conta-giros: quantos km até aprender (Ajustes mostra o progresso) | | ___ km | |
+| Faixa aprendida (anote) | | ___ a ___ rpm | |
+| Nível de combustível aparece? (se não, o carro não responde esse sensor) | sim / não | | |
 
 ### C1. Viagem
 | Passo | Esperado | Resultado | Anotações |

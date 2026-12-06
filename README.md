@@ -2,7 +2,7 @@
 
 Painel de telemetria OBDII para a central multimídia Android do Kia Cerato 2010/2011 SX2 1.6 automático. Lê o carro por um adaptador ELM327 Bluetooth e mostra rotação, velocidade, temperaturas, bateria, carga, borboleta e consumo estimado, com gráficos, diagnóstico, viagens e um treinador de condução. Funciona 100% sem internet.
 
-**Estado: versão 0.9.0.** No primeiro teste no carro (relato do dono), o app conectou por Bluetooth clássico, respondeu bem, ficou leve, sem travar, e mostrou informações corretas. O resto ainda não foi testado no carro. Os testes automáticos (128) rodam com um adaptador simulado. Veja `docs/PRD.md` para o que está feito e o que falta, e `docs/testes-no-carro.md` para o roteiro único de testes.
+**Estado: versão 0.10.0.** No primeiro teste no carro (relato do dono), o app conectou por Bluetooth clássico, respondeu bem, ficou leve, sem travar, e mostrou informações corretas. O resto ainda não foi testado no carro. Os testes automáticos (128) rodam com um adaptador simulado. Veja `docs/PRD.md` para o que está feito e o que falta, e `docs/testes-no-carro.md` para o roteiro único de testes.
 
 ## Telas
 Painel, Telemetria, Condução, Diagnóstico, Viagens, Mapas e Ajustes, numa barra lateral. Alertas visuais no topo (com voz opcional), dicas de condução e foto do carro com pontos interativos (motor, bateria e escapamento).
@@ -60,6 +60,19 @@ Em Ajustes, Voz: ligue a voz nos alertas e, separadamente, nas dicas de conduç�
 ## Faixa sobre o Maps e o Waze
 Em Ajustes, Mapas: ligue a faixa para ver rotação, velocidade e água sobre o mapa. Ela precisa da permissão Sobrepor outros apps, que a central pode não oferecer. Se não oferecer, o app só abre o mapa e continua lendo em segundo plano. Desligada por padrão.
 
+## Consumo, emissão e economia
+- **Unidade: km/L** (o jeito brasileiro: o carro faz 10 km com 1 L = 10,0 km/L). L/km e L/100 km ficam como opções em Ajustes, Consumo e economia.
+- **De onde vem o consumo:** se o carro responde o fluxo de ar (MAF), usa esse valor. Se não responde (o 1.6 do Cerato dessa geração provavelmente usa o sensor de pressão do coletor), o app **estima** pela pressão do coletor, temperatura de admissão e rotação. É uma estimativa, com uma suposição de eficiência volumétrica e sem perceber o corte de injeção em desaceleração. Por isso existe o **ajuste do consumo** (em porcentagem): compare o consumo da viagem com o abastecimento real e acerte. Sem os sensores, o consumo fica `--`.
+- **Consumo instantâneo:** barra verde, amarela e vermelha no painel (verde até 12,5 km/L e amarelo até cerca de 8,3 km/L, pontos de partida seus, não da Kia).
+- **Consumo da viagem:** em Telemetria (viagem atual) e em Viagens (cada viagem), com o CO₂ médio.
+- **Custo da viagem:** em Ajustes, Consumo e economia, toque em **Digitar preço do litro** (quanto você pagou no último abastecimento). Cada viagem passa a mostrar o custo em reais e por km (litros estimados x preço). Sem o preço, mostra `--`.
+- **Nível de combustível:** o painel mostra o nível se o carro responder esse sensor (nem todo carro responde; sem resposta, `--`), e avisa com combustível abaixo de 10%.
+- **Emissão:** CO₂ **estimado** a partir do combustível (cerca de 2,1 kg por litro de gasolina brasileira e 1,5 kg por litro de etanol, valores aproximados). O OBD não mede CO nem NOx.
+- **Faixa verde no conta-giros:** **não existe** rotação econômica publicada para o Cerato 1.6 automático de 4 marchas (nem no manual nem em testes que achei). Por isso o app **aprende no seu carro**: em trechos estáveis acima de 30 km/h, registra o consumo por faixa de rotação e, depois de cerca de 12 km, pinta de verde onde o seu carro gastou menos. Até lá o painel mostra o progresso. Você também pode definir uma faixa manual em Ajustes.
+
+## Layouts do painel
+A aba **Layouts** escolhe entre Clássico (com foto e pontos), Economia (consumo grande e dados da viagem), Esportivo (velocidade gigante e luzes de troca) e Mínimo (quatro números). A escolha fica salva.
+
 ## Diagnóstico da central e USB
 Em Ajustes, **Ver diagnóstico da central** mostra de uma vez o Android, a memória, o Wi-Fi, o GPS, o Bluetooth LE, o USB, a Play Store, o Maps, o Waze e apps de espelhamento instalados, e o que isso permite. **Testar GPS** pede posição ao GPS da central e mostra satélites vistos, precisão e tempo até a primeira posição (sem mostrar coordenadas). **Ver USB** lista o que a porta enxerga com o celular no cabo. **Ver registro da conexão** mostra cada etapa da conexão com o adaptador, para diagnosticar falhas. Nada disso sai do aparelho.
 
@@ -69,7 +82,7 @@ A central não tem CarPlay e o celular é iPhone. O app não tem espelhamento pr
 ## Limitações conhecidas
 - **Só a conexão clássica foi testada no carro.** Reconexão, BLE, voz, faixa sobre o mapa, viagens, condução, USB, espelhamento e uso de uma hora ainda são incógnitas.
 - Só sensores OBD-II padrão. O app pergunta ao carro quais ele responde e mostra apenas esses. Sem resposta, "--".
-- O consumo (km/L) só aparece se o carro informar o fluxo de ar (MAF), e é uma estimativa.
+- O consumo é sempre uma estimativa (veja acima) e precisa de ajuste com o abastecimento real. Em descidas com o pé fora do acelerador, a estimativa fica alta (o corte de injeção não é percebido).
 - A distância das viagens vem da velocidade do OBD (sem GPS), então tem pequena imprecisão.
 - A descrição dos códigos de falha existe só para cerca de 85 códigos genéricos P0xxx (SAE J2012, tradução própria). Códigos do fabricante aparecem sem descrição.
 - Os limites do treinador de condução são valores gerais de direção econômica, não uma especificação da Kia, e precisam de calibração. Sem GPS, o limite de velocidade é o que você configura.

@@ -1,6 +1,6 @@
 # CeratoDash: requisitos do produto (PRD)
 
-Versão do app: 0.9.2. Atualizado em 22/11/2026.
+Versão do app: 0.10.0. Atualizado em 22/11/2026.
 
 **Regra de leitura:** "Feito" quer dizer implementado e, quando possível, coberto por testes automáticos com um ELM327 simulado. **Só um teste no carro foi feito (relato do dono, sem detalhes):** o app conectou por Bluetooth clássico, respondeu bem, ficou leve, sem travar, e mostrou informações corretas. Todo o resto que depende do carro ou da central está marcado como não testado.
 
@@ -31,7 +31,7 @@ Painel de telemetria OBDII, esportivo e interativo, para a central multimídia A
 |---|---|---|
 | Rotação, velocidade, água, admissão, carga, borboleta, coletor, MAF, avanço, correções curta e longa, combustível, ambiente, tensão da ECU, óleo, tensão do adaptador | Feito | Fórmulas SAE J1979, testadas. No carro, o dono relata informações corretas (quais sensores o carro responde ainda não foi listado) |
 | Sensores extras: oxigênio antes e depois do catalisador (14, 15) e temperatura do catalisador (3C) | Feito | Para o ponto do escapamento. SAE J1979 |
-| Consumo estimado pelo MAF (L/h e km/L), gasolina ou etanol | Feito | Sem MAF mostra "--" |
+| Consumo estimado (L/h e km/L, ou L/km e L/100 km), gasolina ou etanol | Feito | Pelo MAF se o carro responder; senão estimado pela pressão do coletor (suposição de eficiência volumétrica). Ajustável pelo abastecimento real. Sem sensores mostra "--". Não validado no carro |
 | Rotação e velocidade em todo ciclo; demais em rodízio | Feito | Dois sensores lentos por ciclo (um se o adaptador for lento) |
 | Atualizar de 2 a 5 vezes por segundo | Previsto | Não medido |
 
@@ -73,6 +73,12 @@ Painel de telemetria OBDII, esportivo e interativo, para a central multimídia A
 |---|---|
 | Treinador de condução em tempo real (8 itens, 3 estilos, nota da viagem) | Feito. Limites são valores gerais de direção econômica, não da Kia; precisam de calibração |
 | Voz nas dicas de condução (opcional) | Feito |
+| Preço do litro informado pelo dono e custo de cada viagem (R$ e R$/km) | Feito. O custo é estimado (litros estimados x preço); não validado |
+| Nível de combustível no painel e aviso de combustível baixo (abaixo de 10%) | Feito. Só se o carro responder o sensor (PID 2F); não testado |
+| Emissão de CO₂ estimada a partir do consumo (g/km) | Feito. Só CO₂; o OBD não mede CO nem NOx. Não validado |
+| Faixa verde no conta-giros, aprendida no carro (ou manual) | Feito. Não há rotação econômica publicada para este motor e câmbio; a faixa é aprendida em condução estável. Não testado |
+| Consumo instantâneo em barra verde, amarela e vermelha; consumo e CO₂ por viagem | Feito. Não testado |
+| Quatro layouts do painel (Clássico, Economia, Esportivo, Mínimo) e aba Layouts | Feito. Não testado na tela real |
 | Diagnóstico da central (Wi-Fi, GPS, BLE, USB, apps), Ver USB e registro da conexão | Feito. Servem para decidir mapas e espelhamento e para diagnosticar falhas. Não testados |
 | Espelhar o celular na central | Não feito. O celular é iPhone, então não há app próprio possível. Caminhos em `docs/espelhamento.md` (Maps ou Waze na central, receptor AirPlay, adaptador de CarPlay) |
 

@@ -74,7 +74,7 @@ class CoachScreen(context: Context) : ScrollView(context) {
             }
             val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             text.addView(context.label(ev.title, Theme.TEXT_SIZE, Theme.TEXT, true))
-            text.addView(context.label("Ideal: " + ev.ideal(p.profile, speed).replaceFirstChar { it.lowercase() }, Theme.LABEL, Theme.MUTED))
+            text.addView(context.label("Ideal: " + ev.ideal(p.profile, speed, Prefs.badL100(context), Prefs.consUnit(context)).replaceFirstChar { it.lowercase() }, Theme.LABEL, Theme.MUTED))
             row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             val c = context.number("0", 32f, Theme.TEXT)
             counts.add(c)

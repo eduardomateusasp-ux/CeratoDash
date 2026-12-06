@@ -42,10 +42,11 @@ enum class DriveEvent(val title: String, val tip: String, val penalty: Int, val 
     MOTOR_FRIO("Motor frio forçado", "Motor ainda frio: evite rotação alta", 3, 2000),
     PARADO("Parado com motor ligado", "Parado há muito tempo: considere desligar", 1, 0),
     VELOCIDADE("Velocidade acima do limite", "Acima do seu limite de velocidade", 2, 3000),
-    ARRASTANDO("Motor arrastando", "Motor sob esforço em rotação baixa: alivie o pedal", 1, 3000);
+    ARRASTANDO("Motor arrastando", "Motor sob esforço em rotação baixa: alivie o pedal", 1, 3000),
+    CONSUMO("Consumo alto", "Consumo alto: alivie o pedal", 1, 5000);
 
     /** O que seria o ideal, com os números do estilo escolhido. */
-    fun ideal(p: Profile, speedMax: Int): String = when (this) {
+    fun ideal(p: Profile, speedMax: Int, consHighL100: Float = 12f, unit: ConsUnit = ConsUnit.KML): String = when (this) {
         ACELERACAO -> "Aumentar a velocidade em menos de ${p.accelHard.toInt()} km/h por segundo"
         FREADA -> "Reduzir a velocidade em menos de ${p.brakeHard.toInt()} km/h por segundo"
         PEDAL -> "Abrir o pedal em menos de ${p.throttleRate.toInt()}% por segundo"
@@ -54,6 +55,7 @@ enum class DriveEvent(val title: String, val tip: String, val penalty: Int, val 
         PARADO -> "Ficar parado com o motor ligado por menos de ${p.idleSec} s"
         VELOCIDADE -> "Manter a velocidade abaixo de $speedMax km/h (limite escolhido por você)"
         ARRASTANDO -> "Evitar mais de 75% de carga abaixo de 1500 rpm"
+        CONSUMO -> (if (unit == ConsUnit.KML) "Manter o consumo instantâneo acima de " else "Manter o consumo instantâneo abaixo de ") + Eco.fmtLimit(unit, consHighL100)
     }
 }
 
@@ -79,7 +81,9 @@ data class CoachSnapshot(
  */
 class DrivingCoach(
     @Volatile var profile: Profile = DrivingStyle.EQUILIBRADA.profile,
-    @Volatile var speedMax: Int = 110
+    @Volatile var speedMax: Int = 110,
+    /** Consumo instantâneo (L/100 km) acima do qual o treinador avisa. Vem do limite de atenção em Ajustes. */
+    @Volatile var consumptionHigh: Float = 12f
 ) {
     private class Sample(val t: Long, val speed: Float?, val throttle: Float?)
 
@@ -153,6 +157,8 @@ class DrivingCoach(
         cond[DriveEvent.PARADO.ordinal] = speed != null && speed == 0f
         cond[DriveEvent.VELOCIDADE.ordinal] = speed != null && speed > speedMax
         cond[DriveEvent.ARRASTANDO.ordinal] = load != null && speed != null && speed > 5f && load > 75f && rpm < 1500f
+        val l100 = t.litersPer100km
+        cond[DriveEvent.CONSUMO.ordinal] = l100 != null && speed != null && speed > 20f && l100 > consumptionHigh
 
         var fired: DriveEvent? = null
         for (ev in DriveEvent.values()) {
@@ -220,8 +226,9 @@ object LiveCoach {
     val snapshot = MutableStateFlow(CoachSnapshot())
 
     /** Aplica o estilo e o limite de velocidade guardados nas preferências. */
-    fun applySettings(style: DrivingStyle, speedMax: Int) {
+    fun applySettings(style: DrivingStyle, speedMax: Int, consumptionHigh: Float = 12f) {
         coach.profile = style.profile
         coach.speedMax = speedMax
+        coach.consumptionHigh = consumptionHigh
     }
 }

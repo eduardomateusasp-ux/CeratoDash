@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** Banco local das viagens (SQLite puro, sem Room, para manter o app leve). Nada sai do aparelho. */
-class TripDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "viagens.db", null, 2), TripStore {
+class TripDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "viagens.db", null, 4), TripStore {
 
     companion object {
         @Volatile private var instance: TripDb? = null
@@ -30,7 +30,9 @@ class TripDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "viagens.
                 "fuel_l REAL NOT NULL DEFAULT 0, " +
                 "fuel_dist_km REAL NOT NULL DEFAULT 0, " +
                 "score INTEGER, " +
-                "events INTEGER NOT NULL DEFAULT 0)"
+                "events INTEGER NOT NULL DEFAULT 0, " +
+                "co2_g REAL NOT NULL DEFAULT 0, " +
+                "fuel_price REAL NOT NULL DEFAULT 0)"
         )
     }
 
@@ -38,6 +40,12 @@ class TripDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "viagens.
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE trips ADD COLUMN score INTEGER")
             db.execSQL("ALTER TABLE trips ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE trips ADD COLUMN co2_g REAL NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE trips ADD COLUMN fuel_price REAL NOT NULL DEFAULT 0")
         }
     }
 
@@ -61,6 +69,8 @@ class TripDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "viagens.
             put("fuel_dist_km", trip.fuelDistKm)
             if (trip.score != null) put("score", trip.score) else putNull("score")
             put("events", trip.events)
+            put("co2_g", trip.co2G)
+            put("fuel_price", trip.fuelPrice)
         }
         writableDatabase.update("trips", v, "id = ?", arrayOf(trip.id.toString()))
     }
@@ -86,7 +96,9 @@ class TripDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "viagens.
                         fuelL = c.getDouble(c.getColumnIndexOrThrow("fuel_l")),
                         fuelDistKm = c.getDouble(c.getColumnIndexOrThrow("fuel_dist_km")),
                         score = c.getColumnIndexOrThrow("score").let { i -> if (c.isNull(i)) null else c.getInt(i) },
-                        events = c.getInt(c.getColumnIndexOrThrow("events"))
+                        events = c.getInt(c.getColumnIndexOrThrow("events")),
+                        co2G = c.getDouble(c.getColumnIndexOrThrow("co2_g")),
+                        fuelPrice = c.getDouble(c.getColumnIndexOrThrow("fuel_price"))
                     )
                 )
             }

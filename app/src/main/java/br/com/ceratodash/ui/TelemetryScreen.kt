@@ -9,7 +9,9 @@ import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import br.com.ceratodash.data.Eco
 import br.com.ceratodash.data.Prefs
+import br.com.ceratodash.data.Trip
 import br.com.ceratodash.obd.LiveHistory
 import br.com.ceratodash.obd.Sensor
 import br.com.ceratodash.obd.Sensors
@@ -24,6 +26,8 @@ class TelemetryScreen(context: Context) : LinearLayout(context) {
     private val chips = LinearLayout(context).apply { orientation = HORIZONTAL }
     private val charts = ChartsView(context)
     private val empty = context.label("Aguardando dados do carro. Só aparecem os sensores que o carro responder.", 18f, Theme.MUTED)
+    private val tripTitle = context.label("Viagem atual", 18f, Theme.INFO, true)
+    private val tripLine = context.label("Sem viagem em andamento. Ela começa sozinha com o motor ligado.", Theme.TEXT_SIZE, Theme.MUTED)
     private var shownKeys: List<String> = emptyList()
     private val selected = Prefs.chartKeys(context).toMutableList()
 
@@ -31,11 +35,38 @@ class TelemetryScreen(context: Context) : LinearLayout(context) {
         orientation = VERTICAL
         setPadding(context.dp(24), context.dp(16), context.dp(24), context.dp(16))
         addView(context.label("Telemetria", 24f, Theme.TEXT, true))
+        val tripCard = LinearLayout(context).apply {
+            orientation = VERTICAL
+            background = context.rounded(Theme.SURFACE)
+            setPadding(context.dp(16), context.dp(8), context.dp(16), context.dp(8))
+            addView(tripTitle)
+            addView(tripLine)
+        }
+        addView(tripCard, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(8) })
         val scroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
         scroll.addView(chips)
         addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(8) })
         addView(empty, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(16) })
         addView(charts, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = context.dp(8) })
+    }
+
+    /** Atualiza o cartão da viagem em andamento: distância, consumo médio, CO2 e combustível gasto. */
+    fun setTrip(trip: Trip?) {
+        if (trip == null) {
+            tripTitle.text = "Viagem atual"
+            tripLine.text = "Sem viagem em andamento. Ela começa sozinha com o motor ligado."
+            tripLine.setTextColor(Theme.MUTED)
+            return
+        }
+        val unit = Prefs.consUnit(context)
+        val mins = trip.durationMs / 60000
+        tripTitle.text = "Viagem atual: " + Eco.fmt1(trip.distanceKm.toFloat()) + " km em " + mins + " min"
+        val cons = trip.litersPer100km
+        tripLine.text = "Consumo médio: " + (if (cons != null) Eco.fmtCons(unit, cons) + " " + unit.short else "--") +
+            "    CO₂: " + (if (trip.co2GPerKm != null) Eco.fmtCo2(trip.co2GPerKm) + " g/km" else "--") +
+            "    Combustível: " + (if (trip.fuelL > 0.0) Eco.fmt1(trip.fuelL.toFloat()) + " L" else "--") +
+            "    Custo: " + Eco.fmtMoney(trip.cost)
+        tripLine.setTextColor(Theme.TEXT)
     }
 
     /** Chamado quando chega dado novo e a tela está visível. */
@@ -57,7 +88,7 @@ class TelemetryScreen(context: Context) : LinearLayout(context) {
         for (key in shownKeys) {
             val s = Sensors.byKey(key) ?: continue
             val chip = TextView(context).apply {
-                text = if (s.unit == "L/h" || s.unit == "km/L") "${s.label} (${s.unit})" else s.label
+                text = if (s.key == "lph" || s.key == "l100" || s.key == "co2") "${s.label} (${s.unit})" else s.label
                 textSize = Theme.LABEL
                 typeface = Theme.bodyMedium
                 gravity = android.view.Gravity.CENTER
